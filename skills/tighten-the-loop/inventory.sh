@@ -208,13 +208,13 @@ if [ -n "$mv" ]; then
   echo "- Manifest versions: $(tr '\n' ',' <<<"$mv" | sed 's/,$//; s/,/, /g')"
   [ "$(cut -d' ' -f2 <<<"$mv" | sort -u | wc -l)" -gt 1 ] && echo "- MISMATCH: manifests and lockfiles disagree"
 fi
-# Pass 1: values declared under a bare version key (not loader_version, not a plugin or dependency line,
+# Pass 1: values declared under a bare version key or Android versionName (not loader_version, not a plugin or dependency line,
 # not in tests), as "x.y.z file". "0, 3, 2, 0" (Windows resources) counts as 0.3.2.
 # Pass 2: the project's version family comes from the latest tag, else from the most often declared value;
 # every other value of that major.minor family anywhere in the files is a stale copy.
 vfiles=$(textfiles | grep -viE '(^|/)changelog|\.lock$|-lock\.json$|(^|/)(node_modules|vendor)/|(^|/)(test|tests|spec|__tests__)/|[._-](test|spec)\.')
 decl=$(tr '\n' '\0' <<<"$vfiles" \
-  | xargs -0 grep -HiE "(^|[^A-Za-z0-9_])(__version__|version|filevers|prodvers|FileVersion|ProductVersion)([^A-Za-z0-9_]|$)" 2>/dev/null \
+  | xargs -0 grep -HiE "(^|[^A-Za-z0-9_])(__version__|version|versionName|filevers|prodvers|FileVersion|ProductVersion)([^A-Za-z0-9_]|$)" 2>/dev/null \
   | grep -viE "(^[^:]+:.*(\bid\b|plugin|implementation|dependenc|classpath|uses:|[a-z]_version|version_[a-z]|-version))" \
   | sed -E 's/([0-9]+), ?([0-9]+), ?([0-9]+)/\1.\2.\3/g' \
   | awk -F: '{ f = $1; line = substr($0, length(f) + 2)

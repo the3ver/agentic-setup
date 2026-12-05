@@ -123,5 +123,38 @@ expect '## Noise sources'
 expect '^- ~/\.gemini/GEMINI\.md \(1 lines'
 absent 'awk: |fatal:'
 
+# Android Gradle: the app version sits under versionName, not a bare version key; plugin versions,
+# versionCode and SDK levels must not count. Kotlin DSL and Groovy DSL each in their own repo.
+android() {
+  local dir; dir=$(mktemp -d)
+  (cd "$dir" && git init -q -b main && git config user.email t@example.com && git config user.name t \
+    && mkdir -p app && printf '%s\n' "$2" > "app/$1" \
+    && printf 'plugins {\n    id("com.android.application") version "9.5.3" apply false\n}\n' > "settings.$1" \
+    && git add -A && git commit -q -m "initial commit")
+  echo "$dir"
+}
+kts=$(android build.gradle.kts 'android {
+    compileSdk = 36
+    defaultConfig {
+        minSdk = 26
+        versionCode = 2
+        versionName = "0.1.1"
+    }
+}')
+groovy=$(android build.gradle 'android {
+    compileSdk 36
+    defaultConfig {
+        versionCode 7
+        versionName "2.3.4"
+    }
+}')
+trap 'rm -rf "$repo" "$fresh" "$fakehome" "$kts" "$groovy"' EXIT
+out=$(HOME="$fakehome" bash "$inv" "$kts" 2>&1)
+expect 'Current version: 0\.1\.1, declared in: app/build\.gradle\.kts'
+absent '9\.5\.3'
+out=$(HOME="$fakehome" bash "$inv" "$groovy" 2>&1)
+expect 'Current version: 2\.3\.4, declared in: app/build\.gradle'
+absent 'Current version: 9\.5\.3'
+
 if [ $fail -eq 0 ]; then echo "SMOKE OK"; else echo "--- output ---"; echo "$out"; fi
 exit $fail
